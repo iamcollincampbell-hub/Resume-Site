@@ -1,0 +1,274 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Canopy Climb</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f5f4d8;
+      --muted: #bad0b7;
+      --lime: #d6f488;
+      --panel: #152b23;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: clamp(1rem, 5vw, 4rem);
+      background: radial-gradient(ellipse at top right, #243f30, #0c1b16 70%);
+      color: var(--ink);
+      font: 1rem/1.5 system-ui, sans-serif;
+    }
+    main { max-width: 65rem; margin: auto; }
+    a { color: var(--muted); }
+    h1, h2, p { margin: 0; }
+    h1 {
+      margin-top: .7rem;
+      color: var(--lime);
+      font: 700 clamp(3rem, 8vw, 6rem)/.95 Georgia, serif;
+      letter-spacing: -.06em;
+    }
+    .intro { margin: .9rem 0 1.5rem; color: var(--muted); }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 1rem; }
+    .quiz, .tree { border: 1px solid #45604d; border-radius: 1.25rem; }
+    .quiz { padding: clamp(1rem, 4vw, 2rem); background: var(--panel); }
+    .stats { display: flex; justify-content: space-between; gap: .5rem; color: var(--lime); font-weight: 700; }
+    h2 { margin: .85rem 0 1rem; font-size: clamp(1.35rem, 4vw, 2rem); line-height: 1.2; }
+    .answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+    button {
+      min-height: 3rem;
+      padding: .65rem;
+      border: 1px solid #63806b;
+      border-radius: .7rem;
+      background: #223f31;
+      color: var(--ink);
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    button:hover:not([aria-disabled="true"]), button[aria-pressed="true"] {
+      background: var(--lime);
+      color: #152619;
+    }
+    button:focus-visible, a:focus-visible, h2:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+    button[aria-disabled="true"] { cursor: default; }
+    .feedback { min-height: 3em; margin: .9rem 0; color: var(--muted); }
+    #advance { background: var(--lime); color: #152619; padding-inline: 1.15rem; }
+    .tree {
+      min-height: 26rem;
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 76% 12%, #e9efad 0 6%, transparent 19%),
+        linear-gradient(#86ae85, #426e52 54%, #233d32 88%);
+    }
+    .tree::after {
+      content: '';
+      position: absolute;
+      inset: 89% 0 0;
+      background: #192f25;
+      border-radius: 55% 65% 0 0;
+      z-index: -1;
+    }
+    .trunk {
+      position: absolute;
+      inset: 7% auto 6% 47%;
+      width: 15%;
+      background: repeating-linear-gradient(96deg, #614a35 0 11px, #795a3d 12px 20px);
+      border-radius: 40% 35% 15% 15%;
+      z-index: -1;
+    }
+    .branch {
+      position: absolute;
+      left: 24%;
+      width: 37%;
+      height: .8rem;
+      border-radius: 2rem;
+      background: #674d35;
+      transform: rotate(24deg);
+      z-index: -1;
+    }
+    .branch:nth-of-type(2) { top: 29%; }
+    .branch:nth-of-type(3) { top: 55%; left: 55%; transform: rotate(-26deg); }
+    .branch:nth-of-type(4) { top: 74%; width: 32%; }
+    .crown {
+      position: absolute;
+      left: 20%;
+      top: -3%;
+      width: 68%;
+      height: 23%;
+      background: #2a593b;
+      border-radius: 45% 55% 48% 40%;
+      box-shadow: -2.4rem 1rem 0 -.4rem #346b45, 2rem 1.2rem 0 -.35rem #386e46,
+        -2.7rem 7rem 0 -1rem #35684a, 4.6rem 11rem 0 -1rem #36694b,
+        -2.5rem 16rem 0 -1.5rem #2c573f;
+      z-index: -1;
+    }
+    .scale { position: absolute; inset: 9% 0 10%; }
+    .scale-label {
+      position: absolute;
+      left: .65rem;
+      padding: .1rem .45rem;
+      border-radius: .3rem;
+      background: #142b24;
+      font-size: .8rem;
+      font-weight: 700;
+      transform: translateY(50%);
+    }
+    .monkey {
+      position: absolute;
+      left: 55%;
+      bottom: var(--height, 0%);
+      transform: translate(-50%, 50%);
+      font-size: 2.75rem;
+      line-height: 1;
+      filter: drop-shadow(0 .15rem .15rem #13291e);
+      transition: bottom .75s ease;
+    }
+    @media (max-width: 42rem) {
+      .layout { grid-template-columns: 1fr; }
+      .tree { min-height: 19rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { .monkey { transition: none; } }
+  </style>
+</head>
+<body>
+  <main>
+    <a href="fromscratch.html">Back to the Jordan page</a>
+    <h1>Canopy Climb</h1>
+    <p class="intro">Pick the answer you think fewer people would name. Rarer picks earn more points and send your monkey higher.</p>
+    <div class="layout">
+      <section class="quiz" aria-labelledby="question">
+        <div class="stats">
+          <span id="progress"></span>
+          <span id="height"></span>
+        </div>
+        <h2 id="question" tabindex="-1"></h2>
+        <div class="answers" id="answers"></div>
+        <p class="feedback" id="feedback" role="status"></p>
+        <button type="button" id="advance" hidden></button>
+      </section>
+      <div class="tree" aria-hidden="true">
+        <div class="trunk"></div>
+        <div class="branch"></div>
+        <div class="branch"></div>
+        <div class="branch"></div>
+        <div class="crown"></div>
+        <div class="scale">
+          <span class="scale-label" style="bottom: 100%">700 m</span>
+          <span class="scale-label" style="bottom: 50%">350 m</span>
+          <span class="scale-label" style="bottom: 0">0 m</span>
+          <span class="monkey">&#128018;</span>
+        </div>
+      </div>
+    </div>
+  </main>
+  <script>
+    const questionCount = 7;
+    const pointsByRarity = [20, 45, 70, 100];
+    const maxScore = questionCount * pointsByRarity.at(-1);
+    // Answers run from most familiar to least familiar, based on game estimates.
+    const questionBank = [
+      ['Name an animal you might spot on an African safari.', ['Lion', 'Giraffe', 'Warthog', 'Kudu']],
+      ['Name a fruit with a pit.', ['Peach', 'Cherry', 'Apricot', 'Damson']],
+      ['Name a country that borders Germany.', ['France', 'Poland', 'Denmark', 'Luxembourg']],
+      ['Name a percussion instrument.', ['Drum', 'Tambourine', 'Maracas', 'Vibraslap']],
+      ['Name a bird that cannot fly.', ['Penguin', 'Ostrich', 'Kiwi', 'Takahē']],
+      ['Name a pasta shape.', ['Spaghetti', 'Penne', 'Farfalle', 'Cavatelli']],
+      ['Name an animal with tentacles.', ['Octopus', 'Squid', 'Sea anemone', 'Nautilus']],
+      ['Name an official language of Switzerland.', ['German', 'French', 'Italian', 'Romansh']],
+      ['Name something you might find in a toolbox.', ['Hammer', 'Screwdriver', 'Tape measure', 'Center punch']],
+      ['Name a flower that grows from a bulb.', ['Tulip', 'Daffodil', 'Hyacinth', 'Glory-of-the-snow']]
+    ];
+
+    const progress = document.querySelector('#progress');
+    const height = document.querySelector('#height');
+    const question = document.querySelector('#question');
+    const answers = document.querySelector('#answers');
+    const feedback = document.querySelector('#feedback');
+    const advance = document.querySelector('#advance');
+    const monkey = document.querySelector('.monkey');
+
+    let questions;
+    let round;
+    let score;
+    let answered;
+
+    function shuffled(items) {
+      const result = [...items];
+      for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [result[i], result[j]] = [result[j], result[i]];
+      }
+      return result;
+    }
+
+    function updateHeight() {
+      height.textContent = score + ' / ' + maxScore + ' m';
+      monkey.style.setProperty('--height', (100 * score / maxScore) + '%');
+    }
+
+    function showQuestion(focusHeading) {
+      const [prompt, options] = questions[round];
+      answered = false;
+      progress.textContent = 'Question ' + (round + 1) + ' of ' + questionCount;
+      question.textContent = prompt;
+      answers.replaceChildren();
+      const choices = options.map((label, index) => ({ label, points: pointsByRarity[index] }));
+      for (const choice of shuffled(choices)) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = choice.label;
+        button.addEventListener('click', () => submit(button, choice));
+        answers.append(button);
+      }
+      feedback.textContent = '';
+      if (focusHeading) question.focus();
+      advance.hidden = true;
+    }
+
+    function submit(selected, choice) {
+      if (answered) return;
+      answered = true;
+      score += choice.points;
+      updateHeight();
+      selected.setAttribute('aria-pressed', 'true');
+      for (const button of answers.children) {
+        button.setAttribute('aria-disabled', 'true');
+      }
+      feedback.textContent = choice.label + ' earned ' + choice.points +
+        ' points. Your monkey climbed ' + choice.points + ' meters!';
+      advance.textContent = round + 1 === questionCount ? 'See results' : 'Next question';
+      advance.hidden = false;
+    }
+
+    function startGame(focusHeading) {
+      questions = shuffled(questionBank).slice(0, questionCount);
+      round = 0;
+      score = 0;
+      updateHeight();
+      showQuestion(focusHeading);
+    }
+
+    advance.addEventListener('click', () => {
+      if (round === questionCount) {
+        startGame(true);
+      } else if (++round < questionCount) {
+        showQuestion(true);
+      } else {
+        progress.textContent = 'Climb complete';
+        question.textContent = score === maxScore ? 'You reached the canopy!' : 'Your monkey climbed ' + score + ' meters!';
+        answers.replaceChildren();
+        feedback.textContent = 'Final score: ' + score + ' of ' + maxScore + ' points. Rarity is estimated for this game.';
+        advance.textContent = 'Play again';
+        question.focus();
+      }
+    });
+
+    startGame(false);
+  </script>
+</body>
+</html>
